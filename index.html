@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kafka + Spring Boot — Interview Prep Docs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:        #0d1117;
+    --bg2:       #161b22;
+    --bg3:       #21262d;
+    --bg4:       #2d333b;
+    --border:    #30363d;
+    --border2:   #444c56;
+    --text:      #cdd9e5;
+    --text-dim:  #768390;
+    --text-faint:#545d68;
+    --accent:    #f78166;
+    --accent2:   #57ab5a;
+    --accent3:   #6cb6ff;
+    --accent4:   #e3b341;
+    --accent5:   #bc8cff;
+    --tag-bg:    #1b2a3d;
+    --tag-text:  #6cb6ff;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'IBM Plex Sans', sans-serif;
+    --serif:     'IBM Plex Serif', serif;
+    --sidebar-w: 280px;
+    --header-h:  54px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; font-size: 15px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── HEADER ── */
+  .site-header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: var(--header-h);
+    background: rgba(13,17,23,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 20px;
+  }
+  .site-header .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    letter-spacing: 0.03em;
+  }
+  .site-header .logo span { color: var(--text-dim); font-weight: 400; }
+  .header-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+  .badge.green { border-color: #2ea04340; color: var(--accent2); background: #2ea04310; }
+
+  /* hamburger */
+  .hamburger {
+    display: none;
+    flex-direction: column; gap: 4px;
+    cursor: pointer; padding: 6px; border: none;
+    background: none; color: var(--text);
+  }
+  .hamburger span {
+    display: block; width: 20px; height: 2px;
+    background: var(--text); border-radius: 2px;
+    transition: all 0.25s;
+  }
+  .hamburger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .hamburger.open span:nth-child(2) { opacity: 0; }
+  .hamburger.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: flex;
+    min-height: 100vh;
+    padding-top: var(--header-h);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed;
+    top: var(--header-h); bottom: 0; left: 0;
+    width: var(--sidebar-w);
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 24px 0 40px;
+    transition: transform 0.3s ease;
+    z-index: 90;
+  }
+  .sidebar-overlay {
+    display: none;
+    position: fixed; inset: 0; top: var(--header-h);
+    background: rgba(0,0,0,0.6);
+    z-index: 89;
+  }
+  .sidebar-overlay.active { display: block; }
+
+  .nav-section {
+    margin-bottom: 24px;
+  }
+  .nav-section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    padding: 0 20px 8px;
+  }
+  .nav-link {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 20px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .nav-link:hover { color: var(--text); background: var(--bg2); }
+  .nav-link.active {
+    color: var(--accent3);
+    border-left-color: var(--accent3);
+    background: var(--tag-bg);
+  }
+  .nav-link .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--border2); flex-shrink: 0;
+  }
+  .nav-link.active .dot { background: var(--accent3); }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    min-width: 0;
+    padding: 48px 48px 80px;
+    max-width: 900px;
+  }
+
+  /* ── SECTIONS ── */
+  .doc-section {
+    margin-bottom: 72px;
+    scroll-margin-top: calc(var(--header-h) + 24px);
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1; max-width: 60px;
+    height: 1px; background: var(--accent);
+    opacity: 0.3;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.25;
+    margin-bottom: 16px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #e6edf3;
+    margin: 40px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+    margin: 28px 0 10px;
+  }
+  h4 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: var(--mono);
+    color: var(--accent4);
+    margin: 20px 0 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  p { margin-bottom: 14px; color: var(--text); }
+
+  strong { color: #e6edf3; font-weight: 600; }
+  em { font-style: italic; color: var(--text-dim); }
+
+  a { color: var(--accent3); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ── INTRO CARD ── */
+  .intro-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent3);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-bottom: 32px;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  .intro-card p { margin-bottom: 6px; }
+  .intro-card p:last-child { margin-bottom: 0; }
+
+  /* ── CODE BLOCKS ── */
+  pre {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 16px 0;
+    position: relative;
+  }
+  pre .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+    border-radius: 6px 6px 0 0;
+  }
+  pre .code-lang {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+  }
+  pre .copy-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 2px 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  pre .copy-btn:hover { color: var(--text); border-color: var(--border2); }
+  pre .copy-btn.copied { color: var(--accent2); border-color: var(--accent2); }
+  pre code {
+    display: block;
+    padding: 16px 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  /* syntax highlight helpers */
+  .kw  { color: #ff7b72; }   /* keyword */
+  .an  { color: #79c0ff; }   /* annotation */
+  .st  { color: #a5d6ff; }   /* string */
+  .cm  { color: #8b949e; font-style: italic; } /* comment */
+  .cl  { color: #d2a8ff; }   /* class */
+  .fn  { color: #d2a8ff; }   /* function */
+  .nm  { color: #79c0ff; }   /* number / constant */
+  .tp  { color: #ffa657; }   /* type */
+
+  /* inline code */
+  code:not(pre code) {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--bg3);
+    color: var(--accent);
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th {
+    background: var(--bg3);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    padding: 10px 14px;
+    text-align: left;
+    border: 1px solid var(--border);
+  }
+  td {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #12171e; }
+
+  /* ── CALLOUTS ── */
+  .callout {
+    display: flex; gap: 12px;
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin: 16px 0;
+    border: 1px solid;
+    font-size: 13.5px;
+  }
+  .callout-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  .callout-body p { margin-bottom: 6px; }
+  .callout-body p:last-child { margin-bottom: 0; }
+  .callout.tip    { background: #1a3520; border-color: #2ea04340; color: #a6e3a1; }
+  .callout.note   { background: #1b2a3d; border-color: #3b82f640; color: #93c5fd; }
+  .callout.warn   { background: #2d2000; border-color: #e3b34140; color: #fde68a; }
+  .callout.danger { background: #2d1515; border-color: #f7816640; color: #fca5a5; }
+
+  /* ── CONCEPT GRID ── */
+  .concept-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .concept-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    transition: border-color 0.15s;
+  }
+  .concept-card:hover { border-color: var(--border2); }
+  .concept-card .cc-icon { font-size: 20px; margin-bottom: 8px; }
+  .concept-card .cc-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent3);
+    margin-bottom: 6px;
+  }
+  .concept-card .cc-desc { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; }
+
+  /* ── QA SECTION ── */
+  .qa-list { margin: 0; }
+  .qa-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .qa-question {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    background: var(--bg2);
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .qa-question:hover { background: var(--bg3); }
+  .qa-q-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-weight: 700;
+  }
+  .qa-q-text { font-size: 14px; font-weight: 500; color: #e6edf3; flex: 1; }
+  .qa-chevron {
+    flex-shrink: 0; margin-top: 3px;
+    font-size: 11px; color: var(--text-faint);
+    transition: transform 0.2s;
+  }
+  .qa-answer {
+    display: none;
+    padding: 16px 18px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+  .qa-answer p { margin-bottom: 8px; }
+  .qa-answer p:last-child { margin-bottom: 0; }
+  .qa-item.open .qa-answer { display: block; }
+  .qa-item.open .qa-chevron { transform: rotate(180deg); }
+  .qa-item.open .qa-question { background: var(--bg3); }
+
+  /* ── ARCH DIAGRAM ── */
+  .arch-diagram {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 24px;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+  .arch-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .arch-row:last-child { margin-bottom: 0; }
+  .arch-box {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 8px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .arch-box.producer { border-color: var(--accent2); color: var(--accent2); }
+  .arch-box.broker   { border-color: var(--accent3); color: var(--accent3); }
+  .arch-box.consumer { border-color: var(--accent4); color: var(--accent4); }
+  .arch-box.topic    { border-color: var(--accent5); color: var(--accent5); }
+  .arch-box.zk      { border-color: var(--accent);  color: var(--accent); }
+  .arch-arrow {
+    font-size: 16px; color: var(--text-faint);
+    display: flex; align-items: center;
+  }
+  .arch-label {
+    font-size: 10px; font-family: var(--mono);
+    color: var(--text-faint); text-align: center;
+    margin-top: 4px;
+  }
+  .arch-group {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .arch-partition-row {
+    display: flex; gap: 6px;
+  }
+  .arch-partition {
+    background: #1c2333;
+    border: 1px dashed var(--border2);
+    border-radius: 3px;
+    padding: 5px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+  }
+
+  /* ── FLOW STEPS ── */
+  .flow-steps {
+    counter-reset: step;
+    margin: 16px 0;
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .flow-step {
+    display: flex; gap: 0;
+    position: relative;
+  }
+  .flow-step::before {
+    counter-increment: step;
+    content: counter(step);
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 50%;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent3);
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 4px;
+    z-index: 1;
+  }
+  .flow-step-line {
+    width: 1px;
+    background: var(--border);
+    position: absolute;
+    left: 13px; top: 32px; bottom: -4px;
+  }
+  .flow-step:last-child .flow-step-line { display: none; }
+  .flow-step-content {
+    padding: 4px 0 24px 16px;
+    flex: 1;
+  }
+  .flow-step-content strong { display: block; font-size: 14px; color: #e6edf3; margin-bottom: 4px; }
+  .flow-step-content p { font-size: 13.5px; color: var(--text-dim); margin-bottom: 0; }
+
+  /* ── TOC ── */
+  #toc-progress {
+    position: fixed;
+    top: var(--header-h);
+    left: 0; right: 0;
+    height: 2px;
+    background: var(--border);
+    z-index: 99;
+  }
+  #toc-bar {
+    height: 100%;
+    background: var(--accent3);
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  /* ── TAGS ── */
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    border: 1px solid;
+    letter-spacing: 0.05em;
+  }
+  .tag.blue   { background: #1b2a3d; border-color: #3b82f640; color: var(--accent3); }
+  .tag.green  { background: #1a3520; border-color: #2ea04340; color: var(--accent2); }
+  .tag.orange { background: #2d1e00; border-color: #e3b34140; color: var(--accent4); }
+  .tag.red    { background: #2d1515; border-color: #f7816640; color: var(--accent); }
+  .tag.purple { background: #1e1a30; border-color: #bc8cff40; color: var(--accent5); }
+
+  /* ── PROPERTIES LIST ── */
+  .prop-list { margin: 12px 0; }
+  .prop-item {
+    display: grid; grid-template-columns: 200px 1fr;
+    gap: 8px; padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .prop-item:last-child { border-bottom: none; }
+  .prop-key { font-family: var(--mono); color: var(--accent4); font-size: 12px; }
+  .prop-val { color: var(--text-dim); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .main { padding: 32px 24px 60px; }
+  }
+
+  @media (max-width: 768px) {
+    .sidebar {
+      transform: translateX(-100%);
+    }
+    .sidebar.open {
+      transform: translateX(0);
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+    .main {
+      margin-left: 0;
+      padding: 28px 18px 60px;
+      max-width: 100%;
+    }
+    .hamburger { display: flex; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.2rem; }
+    .concept-grid { grid-template-columns: 1fr 1fr; }
+    .prop-item { grid-template-columns: 1fr; }
+    pre code { font-size: 12px; }
+  }
+
+  @media (max-width: 480px) {
+    .concept-grid { grid-template-columns: 1fr; }
+    .main { padding: 20px 14px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div id="toc-progress"><div id="toc-bar"></div></div>
+
+<!-- HEADER -->
+<header class="site-header">
+  <button class="hamburger" id="hamburger" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="logo">kafka<span>/</span>spring-boot <span>— interview prep</span></div>
+  <div class="header-right">
+    <span class="badge">Spring Boot 3.x</span>
+    <span class="badge green">Kafka 3.x</span>
+  </div>
+</header>
+
+<div class="sidebar-overlay" id="overlay"></div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR NAV -->
+  <nav class="sidebar" id="sidebar">
+    <div class="nav-section">
+      <div class="nav-section-title">Introduction</div>
+      <a class="nav-link active" href="#overview"><span class="dot"></span>Overview</a>
+      <a class="nav-link" href="#architecture"><span class="dot"></span>Architecture</a>
+      <a class="nav-link" href="#core-concepts"><span class="dot"></span>Core Concepts</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Setup</div>
+      <a class="nav-link" href="#dependencies"><span class="dot"></span>Dependencies</a>
+      <a class="nav-link" href="#configuration"><span class="dot"></span>Configuration</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Producer & Consumer</div>
+      <a class="nav-link" href="#producer"><span class="dot"></span>Kafka Producer</a>
+      <a class="nav-link" href="#consumer"><span class="dot"></span>Kafka Consumer</a>
+      <a class="nav-link" href="#serialization"><span class="dot"></span>Serialization</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Advanced</div>
+      <a class="nav-link" href="#consumer-groups"><span class="dot"></span>Consumer Groups</a>
+      <a class="nav-link" href="#partitions"><span class="dot"></span>Partitions & Offsets</a>
+      <a class="nav-link" href="#error-handling"><span class="dot"></span>Error Handling</a>
+      <a class="nav-link" href="#retry"><span class="dot"></span>Retry & DLT</a>
+      <a class="nav-link" href="#transactions"><span class="dot"></span>Transactions</a>
+      <a class="nav-link" href="#delivery"><span class="dot"></span>Delivery Semantics</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Monitoring</div>
+      <a class="nav-link" href="#monitoring"><span class="dot"></span>Monitoring & Tuning</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Interview</div>
+      <a class="nav-link" href="#interview-qa"><span class="dot"></span>Interview Q&amp;A</a>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ═══════════════════════════════════════════ OVERVIEW -->
+    <section class="doc-section" id="overview">
+      <div class="section-label">01 — Introduction</div>
+      <h1>Kafka + Spring Boot</h1>
+      <div class="intro-card">
+        <p>This document covers everything you need to crack a backend interview on Kafka with Spring Boot — from fundamentals to production patterns. Read sequentially or jump to what you need.</p>
+        <p>Covers: <strong>Spring Kafka 3.x</strong>, <strong>Spring Boot 3.x</strong>, <strong>Apache Kafka 3.x</strong>.</p>
+      </div>
+
+      <h2>What is Apache Kafka?</h2>
+      <p>Apache Kafka is a <strong>distributed event streaming platform</strong> built for high-throughput, fault-tolerant, real-time data pipelines. Originally created at LinkedIn, it is now an Apache open-source project.</p>
+      <p>Kafka is not a traditional message broker — it's a <strong>distributed commit log</strong>. Messages are <em>retained</em> on disk for a configurable period, making it possible to re-read past events, unlike RabbitMQ/ActiveMQ where messages are deleted after consumption.</p>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <div class="cc-icon">⚡</div>
+          <div class="cc-title">High Throughput</div>
+          <div class="cc-desc">Millions of messages per second across a cluster using sequential disk I/O and zero-copy.</div>
+        </div>
+        <div class="concept-card">
+          <div class="cc-icon">📦</div>
+          <div class="cc-title">Durability</div>
+          <div class="cc-desc">Messages are persisted to disk and replicated across brokers, surviving node failures.</div>
+        </div>
+        <div class="concept-card">
+          <div class="cc-icon">📈</div>
+          <div class="cc-title">Scalability</div>
+          <div class="cc-desc">Horizontally scalable by adding brokers and increasing partitions at any time.</div>
+        </div>
+        <div class="concept-card">
+          <div class="cc-icon">🔄</div>
+          <div class="cc-title">Replayability</div>
+          <div class="cc-desc">Consumers can re-read past messages by resetting offsets. No other broker offers this natively.</div>
+        </div>
+        <div class="concept-card">
+          <div class="cc-icon">🔌</div>
+          <div class="cc-title">Decoupling</div>
+          <div class="cc-desc">Producers and consumers are fully decoupled — they don't need to be online simultaneously.</div>
+        </div>
+        <div class="concept-card">
+          <div class="cc-icon">🌊</div>
+          <div class="cc-title">Stream Processing</div>
+          <div class="cc-desc">Kafka Streams and KSQL enable real-time computation on top of event data.</div>
+        </div>
+      </div>
+
+      <h2>Kafka vs Other Message Brokers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Feature</th><th>Kafka</th><th>RabbitMQ</th><th>ActiveMQ</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Message Ordering</td><td>Per-partition</td><td>Per-queue</td><td>Per-queue</td></tr>
+            <tr><td>Message Retention</td><td>Disk (configurable)</td><td>Deleted after ACK</td><td>Deleted after ACK</td></tr>
+            <tr><td>Throughput</td><td>Very High (millions/sec)</td><td>Medium</td><td>Medium</td></tr>
+            <tr><td>Consumer Model</td><td>Pull</td><td>Push</td><td>Push & Pull</td></tr>
+            <tr><td>Replay</td><td>✅ Yes</td><td>❌ No</td><td>❌ No</td></tr>
+            <tr><td>Protocol</td><td>Custom TCP binary</td><td>AMQP</td><td>AMQP, OpenWire</td></tr>
+            <tr><td>Best For</td><td>Event streaming, logs</td><td>Task queues, routing</td><td>Enterprise messaging</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ ARCHITECTURE -->
+    <section class="doc-section" id="architecture">
+      <div class="section-label">02 — Architecture</div>
+      <h1>Kafka Architecture</h1>
+
+      <div class="arch-diagram">
+        <div class="arch-row">
+          <div class="arch-group">
+            <div class="arch-box producer">Producer App A</div>
+            <div class="arch-label">produces key=user_id</div>
+          </div>
+          <div class="arch-group">
+            <div class="arch-box producer">Producer App B</div>
+            <div class="arch-label">produces key=order_id</div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-arrow">↓ publish to topic</div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-group">
+            <div class="arch-box topic">Topic: orders</div>
+            <div class="arch-partition-row">
+              <div class="arch-partition">P-0</div>
+              <div class="arch-partition">P-1</div>
+              <div class="arch-partition">P-2</div>
+            </div>
+            <div class="arch-label">3 partitions × 3 replicas</div>
+          </div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-box broker">Broker 1 (Leader P-0)</div>
+          <div class="arch-box broker">Broker 2 (Leader P-1)</div>
+          <div class="arch-box broker">Broker 3 (Leader P-2)</div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-box zk">ZooKeeper / KRaft (Cluster Metadata)</div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-arrow">↓ consume from topic</div>
+        </div>
+        <div class="arch-row">
+          <div class="arch-group">
+            <div class="arch-box consumer">Consumer Group: order-service</div>
+            <div class="arch-partition-row">
+              <div class="arch-partition">Instance 1 → P-0</div>
+              <div class="arch-partition">Instance 2 → P-1</div>
+              <div class="arch-partition">Instance 3 → P-2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2>How Message Flow Works</h2>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="flow-step-line"></div>
+          <div class="flow-step-content">
+            <strong>Producer sends a message</strong>
+            <p>Producer serializes the message, optionally assigns a key, and calls <code>send()</code>. The Kafka client determines which partition to write to (via key hash or round-robin).</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-line"></div>
+          <div class="flow-step-content">
+            <strong>Leader Broker receives the record</strong>
+            <p>The partition leader appends the record to its commit log on disk. The offset (monotonically increasing integer) is assigned.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-line"></div>
+          <div class="flow-step-content">
+            <strong>Replication to Follower Brokers</strong>
+            <p>Follower brokers pull the record from the leader. Once the configured <code>acks</code> count of ISR (In-Sync Replicas) have acknowledged, the producer gets a success response.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-line"></div>
+          <div class="flow-step-content">
+            <strong>Consumer Group polls</strong>
+            <p>Each consumer in the group is assigned a set of partitions. It polls the broker at its current offset and processes records sequentially.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-content">
+            <strong>Offset commit</strong>
+            <p>After processing, the consumer commits the offset to the <code>__consumer_offsets</code> internal topic. On restart, it resumes from the last committed offset.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ CORE CONCEPTS -->
+    <section class="doc-section" id="core-concepts">
+      <div class="section-label">03 — Fundamentals</div>
+      <h1>Core Concepts</h1>
+
+      <h2>Topics</h2>
+      <p>A <strong>topic</strong> is a named feed or category to which records are published. Topics are multi-subscriber — multiple consumer groups can read the same topic independently. Topics are split into <strong>partitions</strong>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Property</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>--partitions</code></td><td>Number of partitions. More = more parallelism.</td></tr>
+            <tr><td><code>--replication-factor</code></td><td>How many broker replicas hold this topic's data.</td></tr>
+            <tr><td><code>retention.ms</code></td><td>How long to keep messages (default: 7 days).</td></tr>
+            <tr><td><code>cleanup.policy</code></td><td><code>delete</code> (time-based) or <code>compact</code> (key-based)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Partitions</h2>
+      <p>Each topic is divided into <strong>partitions</strong> — ordered, immutable sequences of records. Kafka guarantees ordering <em>only within a partition</em>, not across the whole topic.</p>
+      <div class="callout note">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-body">
+          <p><strong>Partition key:</strong> When a producer sends a message with a key, Kafka hashes that key (<code>murmur2</code>) and routes it deterministically to <code>hash(key) % numPartitions</code>. All messages with the same key land on the same partition → ordering guarantee for that key.</p>
+        </div>
+      </div>
+
+      <h2>Brokers</h2>
+      <p>A <strong>broker</strong> is a Kafka server. A cluster usually has 3+ brokers. Each partition has one <strong>leader</strong> broker (handles all reads/writes) and zero or more <strong>follower</strong> brokers (replicas).</p>
+      <p>If the leader fails, ZooKeeper (or KRaft in newer Kafka) elects a new leader from the ISR list.</p>
+
+      <h2>ZooKeeper vs KRaft</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>ZooKeeper Mode</th><th>KRaft Mode (Kafka ≥ 2.8)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>What it does</strong></td><td>External service manages metadata, leader election</td><td>Kafka itself manages cluster metadata</td></tr>
+            <tr><td><strong>Dependency</strong></td><td>Requires separate ZooKeeper cluster</td><td>No external dependency</td></tr>
+            <tr><td><strong>Status</strong></td><td>Deprecated (removed in Kafka 4.0)</td><td>Production-ready since 3.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Offsets</h2>
+      <p>An <strong>offset</strong> is a unique, monotonically increasing integer within a partition. Think of it as a cursor position. Kafka itself doesn't track which consumer has read what — the <em>consumer group</em> tracks its offset per partition in the <code>__consumer_offsets</code> internal topic.</p>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ DEPENDENCIES -->
+    <section class="doc-section" id="dependencies">
+      <div class="section-label">04 — Setup</div>
+      <h1>Project Setup</h1>
+
+      <h2>Maven Dependency</h2>
+      <p>Add <code>spring-kafka</code> to your <code>pom.xml</code>. Spring Boot auto-configures most of Kafka when this is on the classpath.</p>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">xml · pom.xml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="cm">&lt;!-- Spring Kafka --&gt;</span>
+<span class="kw">&lt;dependency&gt;</span>
+    <span class="kw">&lt;groupId&gt;</span>org.springframework.kafka<span class="kw">&lt;/groupId&gt;</span>
+    <span class="kw">&lt;artifactId&gt;</span>spring-kafka<span class="kw">&lt;/artifactId&gt;</span>
+<span class="kw">&lt;/dependency&gt;</span>
+
+<span class="cm">&lt;!-- For JSON serialization (optional) --&gt;</span>
+<span class="kw">&lt;dependency&gt;</span>
+    <span class="kw">&lt;groupId&gt;</span>com.fasterxml.jackson.core<span class="kw">&lt;/groupId&gt;</span>
+    <span class="kw">&lt;artifactId&gt;</span>jackson-databind<span class="kw">&lt;/artifactId&gt;</span>
+<span class="kw">&lt;/dependency&gt;</span></code>
+      </pre>
+
+      <h2>Gradle Dependency</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">groovy · build.gradle</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code>implementation <span class="st">'org.springframework.kafka:spring-kafka'</span>
+implementation <span class="st">'com.fasterxml.jackson.core:jackson-databind'</span></code>
+      </pre>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ CONFIGURATION -->
+    <section class="doc-section" id="configuration">
+      <div class="section-label">04 — Setup</div>
+      <h1>Configuration</h1>
+
+      <h2>application.yml — Full Reference</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">yaml · application.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code>spring:
+  kafka:
+    <span class="cm"># Comma-separated list of broker addresses</span>
+    bootstrap-servers: localhost:9092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      <span class="cm"># acks=all → wait for all ISR replicas to acknowledge</span>
+      acks: all
+      <span class="cm"># Retry up to 3 times on transient failures</span>
+      retries: 3
+      <span class="cm"># Batch up to 16KB before sending</span>
+      batch-size: 16384
+      <span class="cm"># Wait up to 5ms for more records to fill the batch</span>
+      linger-ms: 5
+      <span class="cm"># Enable idempotent producer (no duplicates)</span>
+      properties:
+        enable.idempotence: true
+
+    consumer:
+      group-id: my-consumer-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      <span class="cm"># earliest → read from beginning; latest → only new messages</span>
+      auto-offset-reset: earliest
+      <span class="cm"># disable auto-commit to control when offset is committed</span>
+      enable-auto-commit: false
+      <span class="cm"># Trusted packages for JSON deserialization</span>
+      properties:
+        spring.json.trusted.packages: "com.example.dto"
+
+    listener:
+      <span class="cm"># MANUAL_IMMEDIATE → ack offset right after processing</span>
+      ack-mode: MANUAL_IMMEDIATE
+      <span class="cm"># BATCH → receive List&lt;ConsumerRecord&gt; instead of single records</span>
+      type: SINGLE</code>
+      </pre>
+
+      <h2>Java Config — KafkaTemplate &amp; Listeners</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · KafkaConfig.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="an">@Configuration</span>
+<span class="an">@EnableKafka</span>
+<span class="kw">public class</span> <span class="cl">KafkaConfig</span> {
+
+    <span class="cm">// ── PRODUCER ──────────────────────────────────────────</span>
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">ProducerFactory</span>&lt;<span class="cl">String</span>, <span class="cl">Object</span>&gt; <span class="fn">producerFactory</span>() {
+        <span class="cl">Map</span>&lt;<span class="cl">String</span>, <span class="cl">Object</span>&gt; config = <span class="kw">new</span> <span class="cl">HashMap</span>&lt;&gt;();
+        config.put(<span class="cl">ProducerConfig</span>.BOOTSTRAP_SERVERS_CONFIG, <span class="st">"localhost:9092"</span>);
+        config.put(<span class="cl">ProducerConfig</span>.KEY_SERIALIZER_CLASS_CONFIG, <span class="cl">StringSerializer</span>.<span class="kw">class</span>);
+        config.put(<span class="cl">ProducerConfig</span>.VALUE_SERIALIZER_CLASS_CONFIG, <span class="cl">JsonSerializer</span>.<span class="kw">class</span>);
+        config.put(<span class="cl">ProducerConfig</span>.ENABLE_IDEMPOTENCE_CONFIG, <span class="nm">true</span>);
+        config.put(<span class="cl">ProducerConfig</span>.ACKS_CONFIG, <span class="st">"all"</span>);
+        <span class="kw">return new</span> <span class="cl">DefaultKafkaProducerFactory</span>&lt;&gt;(config);
+    }
+
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">KafkaTemplate</span>&lt;<span class="cl">String</span>, <span class="cl">Object</span>&gt; <span class="fn">kafkaTemplate</span>() {
+        <span class="kw">return new</span> <span class="cl">KafkaTemplate</span>&lt;&gt;(<span class="fn">producerFactory</span>());
+    }
+
+    <span class="cm">// ── CONSUMER ──────────────────────────────────────────</span>
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">ConsumerFactory</span>&lt;<span class="cl">String</span>, <span class="cl">OrderEvent</span>&gt; <span class="fn">consumerFactory</span>() {
+        <span class="cl">JsonDeserializer</span>&lt;<span class="cl">OrderEvent</span>&gt; deser = <span class="kw">new</span> <span class="cl">JsonDeserializer</span>&lt;&gt;(<span class="cl">OrderEvent</span>.<span class="kw">class</span>);
+        deser.<span class="fn">addTrustedPackages</span>(<span class="st">"*"</span>);
+        <span class="cl">Map</span>&lt;<span class="cl">String</span>, <span class="cl">Object</span>&gt; config = <span class="kw">new</span> <span class="cl">HashMap</span>&lt;&gt;();
+        config.put(<span class="cl">ConsumerConfig</span>.BOOTSTRAP_SERVERS_CONFIG, <span class="st">"localhost:9092"</span>);
+        config.put(<span class="cl">ConsumerConfig</span>.GROUP_ID_CONFIG, <span class="st">"order-group"</span>);
+        config.put(<span class="cl">ConsumerConfig</span>.AUTO_OFFSET_RESET_CONFIG, <span class="st">"earliest"</span>);
+        config.put(<span class="cl">ConsumerConfig</span>.ENABLE_AUTO_COMMIT_CONFIG, <span class="nm">false</span>);
+        <span class="kw">return new</span> <span class="cl">DefaultKafkaConsumerFactory</span>&lt;&gt;(config,
+            <span class="kw">new</span> <span class="cl">StringDeserializer</span>(), deser);
+    }
+
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">ConcurrentKafkaListenerContainerFactory</span>&lt;<span class="cl">String</span>, <span class="cl">OrderEvent</span>&gt;
+            <span class="fn">kafkaListenerContainerFactory</span>() {
+        <span class="kw">var</span> factory = <span class="kw">new</span> <span class="cl">ConcurrentKafkaListenerContainerFactory</span>&lt;<span class="cl">String</span>, <span class="cl">OrderEvent</span>&gt;();
+        factory.<span class="fn">setConsumerFactory</span>(<span class="fn">consumerFactory</span>());
+        factory.<span class="fn">getContainerProperties</span>()
+               .<span class="fn">setAckMode</span>(<span class="cl">ContainerProperties</span>.AckMode.MANUAL_IMMEDIATE);
+        <span class="kw">return</span> factory;
+    }
+}</code>
+      </pre>
+
+      <div class="callout tip">
+        <div class="callout-icon">✅</div>
+        <div class="callout-body">
+          <p><strong>Spring Boot auto-config:</strong> If you only use <code>application.yml</code>, Spring Boot auto-creates <code>KafkaTemplate</code> and <code>ConcurrentKafkaListenerContainerFactory</code> beans. The Java config above is only needed when you want custom control.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ PRODUCER -->
+    <section class="doc-section" id="producer">
+      <div class="section-label">05 — Producer</div>
+      <h1>Kafka Producer</h1>
+
+      <h2>KafkaTemplate — Sending Messages</h2>
+      <p><code>KafkaTemplate</code> is the primary abstraction for producing messages in Spring Kafka. It wraps the native Kafka producer.</p>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · OrderProducer.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="an">@Service</span>
+<span class="an">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="cl">OrderProducer</span> {
+
+    <span class="kw">private final</span> <span class="cl">KafkaTemplate</span>&lt;<span class="cl">String</span>, <span class="cl">OrderEvent</span>&gt; kafkaTemplate;
+    <span class="kw">private static final</span> <span class="cl">String</span> TOPIC = <span class="st">"orders"</span>;
+
+    <span class="cm">// 1. Simple send (fire and forget)</span>
+    <span class="kw">public void</span> <span class="fn">sendOrder</span>(<span class="cl">OrderEvent</span> event) {
+        kafkaTemplate.<span class="fn">send</span>(TOPIC, event);
+    }
+
+    <span class="cm">// 2. Send with key (guarantees same partition for same orderId)</span>
+    <span class="kw">public void</span> <span class="fn">sendOrderWithKey</span>(<span class="cl">OrderEvent</span> event) {
+        kafkaTemplate.<span class="fn">send</span>(TOPIC, event.<span class="fn">getOrderId</span>(), event);
+    }
+
+    <span class="cm">// 3. Send with explicit partition</span>
+    <span class="kw">public void</span> <span class="fn">sendToPartition</span>(<span class="cl">OrderEvent</span> event, <span class="kw">int</span> partition) {
+        kafkaTemplate.<span class="fn">send</span>(TOPIC, partition, event.<span class="fn">getOrderId</span>(), event);
+    }
+
+    <span class="cm">// 4. Async send with callback (recommended for production)</span>
+    <span class="kw">public void</span> <span class="fn">sendWithCallback</span>(<span class="cl">OrderEvent</span> event) {
+        <span class="kw">var</span> future = kafkaTemplate.<span class="fn">send</span>(TOPIC, event.<span class="fn">getOrderId</span>(), event);
+
+        future.<span class="fn">whenComplete</span>((result, ex) -&gt; {
+            <span class="kw">if</span> (ex != <span class="nm">null</span>) {
+                log.<span class="fn">error</span>(<span class="st">"Failed to send: {}"</span>, ex.<span class="fn">getMessage</span>());
+            } <span class="kw">else</span> {
+                <span class="kw">var</span> meta = result.<span class="fn">getRecordMetadata</span>();
+                log.<span class="fn">info</span>(<span class="st">"Sent to topic={} partition={} offset={}"</span>,
+                    meta.<span class="fn">topic</span>(), meta.<span class="fn">partition</span>(), meta.<span class="fn">offset</span>());
+            }
+        });
+    }
+
+    <span class="cm">// 5. Synchronous send (blocks until broker acknowledges)</span>
+    <span class="kw">public void</span> <span class="fn">sendSync</span>(<span class="cl">OrderEvent</span> event) <span class="kw">throws</span> <span class="cl">Exception</span> {
+        kafkaTemplate.<span class="fn">send</span>(TOPIC, event.<span class="fn">getOrderId</span>(), event).<span class="fn">get</span>();
+    }
+}</code>
+      </pre>
+
+      <h2>Producer Key Config Properties</h2>
+      <div class="prop-list">
+        <div class="prop-item">
+          <div class="prop-key">acks</div>
+          <div class="prop-val"><code>0</code>=fire-and-forget, <code>1</code>=leader acked, <code>all</code>=all ISR acked. Use <code>all</code> for durability.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">retries</div>
+          <div class="prop-val">Number of retry attempts on transient failure. Works with <code>retry.backoff.ms</code>.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">batch.size</div>
+          <div class="prop-val">Max bytes per batch per partition before sending. Default 16384 (16KB).</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">linger.ms</div>
+          <div class="prop-val">Time to wait to fill batch before sending. <code>0</code>=send immediately, >0=batch more.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">enable.idempotence</div>
+          <div class="prop-val">Prevents duplicate messages on producer retry. Requires <code>acks=all</code>.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">compression.type</div>
+          <div class="prop-val"><code>none</code>, <code>gzip</code>, <code>snappy</code>, <code>lz4</code>, <code>zstd</code>. Reduces network I/O.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">max.block.ms</div>
+          <div class="prop-val">How long <code>send()</code> blocks if buffer is full (default: 60s).</div>
+        </div>
+      </div>
+
+      <h2>Topic Creation via Bean</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · TopicConfig.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="an">@Configuration</span>
+<span class="kw">public class</span> <span class="cl">TopicConfig</span> {
+
+    <span class="an">@Bean</span>
+    <span class="kw">public</span> <span class="cl">NewTopic</span> <span class="fn">ordersTopic</span>() {
+        <span class="kw">return</span> <span class="cl">TopicBuilder</span>.<span class="fn">name</span>(<span class="st">"orders"</span>)
+            .<span class="fn">partitions</span>(<span class="nm">3</span>)
+            .<span class="fn">replicas</span>(<span class="nm">2</span>)
+            .<span class="fn">config</span>(<span class="cl">TopicConfig</span>.RETENTION_MS_CONFIG, <span class="st">"604800000"</span>) <span class="cm">// 7 days</span>
+            .<span class="fn">build</span>();
+    }
+}</code>
+      </pre>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ CONSUMER -->
+    <section class="doc-section" id="consumer">
+      <div class="section-label">06 — Consumer</div>
+      <h1>Kafka Consumer</h1>
+
+      <h2>@KafkaListener — The Main Annotation</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · OrderConsumer.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="an">@Service</span>
+<span class="an">@Slf4j</span>
+<span class="kw">public class</span> <span class="cl">OrderConsumer</span> {
+
+    <span class="cm">// ── 1. Basic consumer ────────────────────────────────</span>
+    <span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>, groupId = <span class="st">"order-group"</span>)
+    <span class="kw">public void</span> <span class="fn">consume</span>(<span class="cl">OrderEvent</span> event) {
+        log.<span class="fn">info</span>(<span class="st">"Received: {}"</span>, event);
+    }
+
+    <span class="cm">// ── 2. With ConsumerRecord (full metadata access) ─────</span>
+    <span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>, groupId = <span class="st">"order-group"</span>)
+    <span class="kw">public void</span> <span class="fn">consumeWithMeta</span>(<span class="cl">ConsumerRecord</span>&lt;<span class="cl">String</span>, <span class="cl">OrderEvent</span>&gt; record) {
+        log.<span class="fn">info</span>(<span class="st">"key={} partition={} offset={} value={}"</span>,
+            record.<span class="fn">key</span>(), record.<span class="fn">partition</span>(),
+            record.<span class="fn">offset</span>(), record.<span class="fn">value</span>());
+    }
+
+    <span class="cm">// ── 3. Manual acknowledge ─────────────────────────────</span>
+    <span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>, groupId = <span class="st">"manual-group"</span>)
+    <span class="kw">public void</span> <span class="fn">consumeManualAck</span>(
+            <span class="cl">ConsumerRecord</span>&lt;<span class="cl">String</span>, <span class="cl">OrderEvent</span>&gt; record,
+            <span class="cl">Acknowledgment</span> ack) {
+        <span class="kw">try</span> {
+            <span class="fn">processOrder</span>(record.<span class="fn">value</span>());
+            ack.<span class="fn">acknowledge</span>(); <span class="cm">// commit offset ONLY after success</span>
+        } <span class="kw">catch</span> (<span class="cl">Exception</span> e) {
+            log.<span class="fn">error</span>(<span class="st">"Processing failed, not committing offset"</span>, e);
+            <span class="cm">// offset NOT committed → message will be re-consumed on restart</span>
+        }
+    }
+
+    <span class="cm">// ── 4. Batch consumer ─────────────────────────────────</span>
+    <span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>, groupId = <span class="st">"batch-group"</span>,
+                   containerFactory = <span class="st">"batchFactory"</span>)
+    <span class="kw">public void</span> <span class="fn">consumeBatch</span>(<span class="cl">List</span>&lt;<span class="cl">ConsumerRecord</span>&lt;<span class="cl">String</span>, <span class="cl">OrderEvent</span>&gt;&gt; records) {
+        log.<span class="fn">info</span>(<span class="st">"Batch size: {}"</span>, records.<span class="fn">size</span>());
+        records.<span class="fn">forEach</span>(r -&gt; <span class="fn">processOrder</span>(r.<span class="fn">value</span>()));
+    }
+
+    <span class="cm">// ── 5. Multi-topic listener ───────────────────────────</span>
+    <span class="an">@KafkaListener</span>(topics = {<span class="st">"orders"</span>, <span class="st">"payments"</span>}, groupId = <span class="st">"multi-group"</span>)
+    <span class="kw">public void</span> <span class="fn">consumeMultiTopic</span>(<span class="cl">ConsumerRecord</span>&lt;<span class="cl">String</span>, <span class="cl">Object</span>&gt; record) {
+        log.<span class="fn">info</span>(<span class="st">"From topic: {}"</span>, record.<span class="fn">topic</span>());
+    }
+
+    <span class="cm">// ── 6. Filter records before processing ──────────────</span>
+    <span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>, groupId = <span class="st">"filtered-group"</span>,
+                   containerFactory = <span class="st">"filteredFactory"</span>)
+    <span class="kw">public void</span> <span class="fn">consumeFiltered</span>(<span class="cl">OrderEvent</span> event) {
+        <span class="cm">// Only receives events that pass the RecordFilterStrategy</span>
+        <span class="fn">processOrder</span>(event);
+    }
+}</code>
+      </pre>
+
+      <h2>AckMode Options</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>AckMode</th><th>When offset is committed</th><th>Use when</th></tr></thead>
+          <tbody>
+            <tr><td><code>RECORD</code></td><td>After each record is processed</td><td>Fine-grained, slower throughput</td></tr>
+            <tr><td><code>BATCH</code></td><td>After all records in a poll batch</td><td>Default; good balance</td></tr>
+            <tr><td><code>TIME</code></td><td>Periodically by time interval</td><td>High throughput, slight delay</td></tr>
+            <tr><td><code>COUNT</code></td><td>After N records processed</td><td>Fixed batch acknowledgement</td></tr>
+            <tr><td><code>MANUAL</code></td><td>After batch finishes</td><td>Manual commit at batch end</td></tr>
+            <tr><td><code>MANUAL_IMMEDIATE</code></td><td>Immediately when ack.acknowledge() called</td><td>✅ Recommended for most cases</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-body">
+          <p><strong>enable-auto-commit=true</strong> commits offsets on a schedule regardless of whether processing succeeded. This can cause <strong>message loss</strong>. Always set <code>enable-auto-commit: false</code> and use <code>MANUAL_IMMEDIATE</code> for production workloads.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ SERIALIZATION -->
+    <section class="doc-section" id="serialization">
+      <div class="section-label">07 — Serialization</div>
+      <h1>Serialization &amp; Deserialization</h1>
+
+      <h2>JSON with JsonSerializer / JsonDeserializer</h2>
+      <p>Spring Kafka's <code>JsonSerializer</code>/<code>JsonDeserializer</code> use Jackson under the hood. They embed the class name in a header (<code>spring_json_header_types</code>) by default.</p>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">yaml · application.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code>spring:
+  kafka:
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        <span class="cm"># Don't embed type headers (useful for cross-team schemas)</span>
+        spring.json.add.type.headers: <span class="nm">false</span>
+
+    consumer:
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: <span class="st">"com.example.dto,com.other.dto"</span>
+        <span class="cm"># Explicit type mapping (avoids class-name coupling)</span>
+        spring.json.value.default.type: com.example.dto.OrderEvent</code>
+      </pre>
+
+      <h2>Custom Serializer Example</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · OrderSerializer.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="kw">public class</span> <span class="cl">OrderSerializer</span> <span class="kw">implements</span> <span class="cl">Serializer</span>&lt;<span class="cl">OrderEvent</span>&gt; {
+
+    <span class="kw">private final</span> <span class="cl">ObjectMapper</span> mapper = <span class="kw">new</span> <span class="cl">ObjectMapper</span>();
+
+    <span class="an">@Override</span>
+    <span class="kw">public byte</span>[] <span class="fn">serialize</span>(<span class="cl">String</span> topic, <span class="cl">OrderEvent</span> data) {
+        <span class="kw">try</span> {
+            <span class="kw">return</span> mapper.<span class="fn">writeValueAsBytes</span>(data);
+        } <span class="kw">catch</span> (<span class="cl">JsonProcessingException</span> e) {
+            <span class="kw">throw new</span> <span class="cl">SerializationException</span>(<span class="st">"Serialization failed"</span>, e);
+        }
+    }
+}</code>
+      </pre>
+
+      <h2>Avro &amp; Schema Registry (Overview)</h2>
+      <p>For large teams with schema evolution requirements, use <strong>Avro serialization</strong> with <strong>Confluent Schema Registry</strong>. The schema is stored centrally; producers and consumers exchange schema IDs instead of embedding types in messages.</p>
+      <div class="callout note">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-body">
+          <p>Add <code>io.confluent:kafka-avro-serializer</code> dependency and set <code>schema.registry.url</code> in producer/consumer config. Use <code>KafkaAvroSerializer</code> / <code>KafkaAvroDeserializer</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ CONSUMER GROUPS -->
+    <section class="doc-section" id="consumer-groups">
+      <div class="section-label">08 — Advanced</div>
+      <h1>Consumer Groups</h1>
+
+      <p>A <strong>consumer group</strong> is a logical grouping of consumers that together consume a topic. Each partition is assigned to exactly one consumer in the group at a time, enabling parallel processing.</p>
+
+      <div class="callout note">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-body">
+          <p><strong>Rule:</strong> #consumers ≤ #partitions. Extra consumers sit idle. To scale consumption, increase partitions first, then add consumers.</p>
+        </div>
+      </div>
+
+      <h2>Rebalancing</h2>
+      <p>When a consumer joins or leaves a group, Kafka <strong>rebalances</strong> partition assignments. During rebalance, all consumers in the group pause. This is why you should tune <code>session.timeout.ms</code> and <code>heartbeat.interval.ms</code>.</p>
+      <div class="prop-list">
+        <div class="prop-item">
+          <div class="prop-key">session.timeout.ms</div>
+          <div class="prop-val">If no heartbeat received in this time, consumer is considered dead. Default: 45s.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">heartbeat.interval.ms</div>
+          <div class="prop-val">Frequency of heartbeats. Should be ⅓ of session.timeout. Default: 3s.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">max.poll.interval.ms</div>
+          <div class="prop-val">Max time between polls before consumer is considered dead. Increase for slow processing. Default: 5min.</div>
+        </div>
+        <div class="prop-item">
+          <div class="prop-key">partition.assignment.strategy</div>
+          <div class="prop-val"><code>RangeAssignor</code>, <code>RoundRobinAssignor</code>, <code>StickyAssignor</code> (minimizes rebalance movement).</div>
+        </div>
+      </div>
+
+      <h2>Concurrency in Spring Kafka</h2>
+      <p>Setting <code>concurrency</code> creates multiple threads, each acting as a separate consumer within the same group — so one Spring app instance can consume multiple partitions in parallel.</p>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="cm">// In Java config:</span>
+factory.<span class="fn">setConcurrency</span>(<span class="nm">3</span>); <span class="cm">// 3 threads → can consume 3 partitions in parallel</span>
+
+<span class="cm">// Or via annotation:</span>
+<span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>, groupId = <span class="st">"order-group"</span>,
+               concurrency = <span class="st">"3"</span>)
+<span class="kw">public void</span> <span class="fn">consume</span>(<span class="cl">OrderEvent</span> event) { ... }</code>
+      </pre>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ PARTITIONS & OFFSETS -->
+    <section class="doc-section" id="partitions">
+      <div class="section-label">08 — Advanced</div>
+      <h1>Partitions &amp; Offsets</h1>
+
+      <h2>Partition Strategy</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Strategy</th><th>How it works</th><th>Use when</th></tr></thead>
+          <tbody>
+            <tr><td>No key (null)</td><td>Round-robin across partitions</td><td>Load balancing, no ordering needed</td></tr>
+            <tr><td>With key</td><td>hash(key) % numPartitions</td><td>Ordering per entity (e.g., user, order)</td></tr>
+            <tr><td>Custom Partitioner</td><td>Implement <code>Partitioner</code> interface</td><td>Custom routing logic</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Offset Management — Seek &amp; Reset</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · OffsetManagement.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="cm">// Seek to beginning of a partition (re-process from start)</span>
+<span class="an">@Autowired</span>
+<span class="kw">private</span> <span class="cl">KafkaListenerEndpointRegistry</span> registry;
+
+<span class="kw">public void</span> <span class="fn">seekToBeginning</span>() {
+    registry.<span class="fn">getListenerContainers</span>().<span class="fn">forEach</span>(container -&gt; {
+        container.<span class="fn">getAssignedPartitions</span>().<span class="fn">forEach</span>(tp -&gt;
+            ((AbstractMessageListenerContainer&lt;?,?&gt;) container)
+                .<span class="fn">seekToBeginning</span>(tp));
+    });
+}
+
+<span class="cm">// Seek to a specific offset programmatically:</span>
+<span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>, groupId = <span class="st">"seek-group"</span>)
+<span class="kw">public void</span> <span class="fn">onPartitionsAssigned</span>(
+        <span class="cl">ConsumerSeekAware</span>.<span class="cl">ConsumerSeekCallback</span> callback,
+        <span class="cl">Map</span>&lt;<span class="cl">TopicPartition</span>, <span class="cl">Long</span>&gt; assignments) {
+    assignments.<span class="fn">forEach</span>((tp, offset) -&gt;
+        callback.<span class="fn">seek</span>(tp.<span class="fn">topic</span>(), tp.<span class="fn">partition</span>(), <span class="nm">100L</span>)); <span class="cm">// seek to offset 100</span>
+}</code>
+      </pre>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ ERROR HANDLING -->
+    <section class="doc-section" id="error-handling">
+      <div class="section-label">09 — Advanced</div>
+      <h1>Error Handling</h1>
+
+      <h2>DefaultErrorHandler (Spring Kafka 2.8+)</h2>
+      <p><code>DefaultErrorHandler</code> replaced the older <code>SeekToCurrentErrorHandler</code>. It handles deserialization exceptions and processing exceptions with configurable retry and backoff.</p>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · ErrorHandlerConfig.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="an">@Bean</span>
+<span class="kw">public</span> <span class="cl">DefaultErrorHandler</span> <span class="fn">errorHandler</span>(<span class="cl">KafkaTemplate</span>&lt;?,?&gt; kafkaTemplate) {
+
+    <span class="cm">// Send failed records to Dead Letter Topic after 3 attempts</span>
+    <span class="kw">var</span> dltHandler = <span class="kw">new</span> <span class="cl">DeadLetterPublishingRecoverer</span>(kafkaTemplate,
+        (record, ex) -&gt; <span class="kw">new</span> <span class="cl">TopicPartition</span>(record.<span class="fn">topic</span>() + <span class="st">".DLT"</span>, <span class="nm">0</span>));
+
+    <span class="cm">// Exponential backoff: start=1s, multiplier=2, max=30s</span>
+    <span class="kw">var</span> backoff = <span class="kw">new</span> <span class="cl">ExponentialBackOffWithMaxRetries</span>(<span class="nm">3</span>);
+    backoff.<span class="fn">setInitialInterval</span>(<span class="nm">1000L</span>);
+    backoff.<span class="fn">setMultiplier</span>(<span class="nm">2.0</span>);
+    backoff.<span class="fn">setMaxInterval</span>(<span class="nm">30000L</span>);
+
+    <span class="kw">var</span> handler = <span class="kw">new</span> <span class="cl">DefaultErrorHandler</span>(dltHandler, backoff);
+
+    <span class="cm">// Don't retry on these exceptions (non-retryable)</span>
+    handler.<span class="fn">addNotRetryableExceptions</span>(
+        <span class="cl">IllegalArgumentException</span>.<span class="kw">class</span>,
+        <span class="cl">ValidationException</span>.<span class="kw">class</span>
+    );
+
+    <span class="kw">return</span> handler;
+}
+
+<span class="cm">// Register in factory:</span>
+<span class="an">@Bean</span>
+<span class="kw">public</span> <span class="cl">ConcurrentKafkaListenerContainerFactory</span>&lt;?,?&gt; <span class="fn">kafkaListenerContainerFactory</span>() {
+    <span class="kw">var</span> factory = <span class="kw">new</span> <span class="cl">ConcurrentKafkaListenerContainerFactory</span>&lt;&gt;();
+    factory.<span class="fn">setCommonErrorHandler</span>(<span class="fn">errorHandler</span>(kafkaTemplate));
+    <span class="kw">return</span> factory;
+}</code>
+      </pre>
+
+      <h2>Handling Deserialization Errors</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="cm">// ErrorHandlingDeserializer wraps the actual deserializer
+// and catches deserialization exceptions instead of crashing</span>
+config.put(<span class="cl">ConsumerConfig</span>.VALUE_DESERIALIZER_CLASS_CONFIG,
+    <span class="cl">ErrorHandlingDeserializer</span>.<span class="kw">class</span>);
+config.put(<span class="cl">ErrorHandlingDeserializer</span>.VALUE_DESERIALIZER_CLASS,
+    <span class="cl">JsonDeserializer</span>.<span class="kw">class</span>.<span class="fn">getName</span>());</code>
+      </pre>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ RETRY & DLT -->
+    <section class="doc-section" id="retry">
+      <div class="section-label">10 — Advanced</div>
+      <h1>Retry &amp; Dead Letter Topic</h1>
+
+      <h2>@RetryableTopic (Non-Blocking Retry)</h2>
+      <p><code>@RetryableTopic</code> creates intermediate retry topics automatically. The failed message is published to <code>topic-name-retry-0</code>, <code>retry-1</code>, etc. and eventually to <code>topic-name-dlt</code>. This is <strong>non-blocking</strong> — other messages in the original topic continue processing.</p>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · OrderConsumer.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="an">@Service</span>
+<span class="kw">public class</span> <span class="cl">OrderConsumer</span> {
+
+    <span class="an">@RetryableTopic</span>(
+        attempts = <span class="st">"4"</span>,                       <span class="cm">// 1 original + 3 retries</span>
+        backoff = <span class="an">@Backoff</span>(delay = <span class="nm">1000</span>, multiplier = <span class="nm">2</span>),
+        dltStrategy = <span class="cl">DltStrategy</span>.FAIL_ON_ERROR,
+        autoCreateTopics = <span class="st">"true"</span>,
+        topicSuffixingStrategy = <span class="cl">TopicSuffixingStrategy</span>.SUFFIX_WITH_DELAY_VALUE
+    )
+    <span class="an">@KafkaListener</span>(topics = <span class="st">"orders"</span>)
+    <span class="kw">public void</span> <span class="fn">consume</span>(<span class="cl">OrderEvent</span> event) {
+        <span class="fn">processOrder</span>(event); <span class="cm">// throws → goes to retry topic</span>
+    }
+
+    <span class="cm">// DLT handler — process messages that exhausted all retries</span>
+    <span class="an">@DltHandler</span>
+    <span class="kw">public void</span> <span class="fn">handleDlt</span>(
+            <span class="cl">OrderEvent</span> event,
+            <span class="an">@Header</span>(<span class="cl">KafkaHeaders</span>.RECEIVED_TOPIC) <span class="cl">String</span> topic,
+            <span class="an">@Header</span>(<span class="cl">KafkaHeaders</span>.EXCEPTION_MESSAGE) <span class="cl">String</span> exMsg) {
+        log.<span class="fn">error</span>(<span class="st">"DLT received from topic={} error={} event={}"</span>, topic, exMsg, event);
+        <span class="cm">// Save to DB, alert, etc.</span>
+    }
+}</code>
+      </pre>
+
+      <div class="callout tip">
+        <div class="callout-icon">✅</div>
+        <div class="callout-body">
+          <p><strong>Blocking vs Non-Blocking Retry:</strong> <code>DefaultErrorHandler</code> retries in-place (blocks the partition). <code>@RetryableTopic</code> retries via separate topics (non-blocking, preferred for production). Use non-blocking when message ordering across failures doesn't matter.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ TRANSACTIONS -->
+    <section class="doc-section" id="transactions">
+      <div class="section-label">11 — Advanced</div>
+      <h1>Transactions</h1>
+
+      <h2>Kafka Transactions (Exactly-Once)</h2>
+      <p>Kafka transactions allow atomic writes across multiple partitions/topics — all succeed or all fail. Combined with an idempotent producer, this gives <strong>Exactly-Once Semantics (EOS)</strong>.</p>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">yaml · application.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code>spring:
+  kafka:
+    producer:
+      transaction-id-prefix: tx-order-  <span class="cm"># enables transactional producer</span>
+    consumer:
+      isolation-level: read_committed   <span class="cm"># only read committed messages</span></code>
+      </pre>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">java · TransactionalProducer.java</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code><span class="an">@Service</span>
+<span class="an">@RequiredArgsConstructor</span>
+<span class="kw">public class</span> <span class="cl">TransactionalOrderService</span> {
+
+    <span class="kw">private final</span> <span class="cl">KafkaTemplate</span>&lt;<span class="cl">String</span>, <span class="cl">Object</span>&gt; kafkaTemplate;
+
+    <span class="cm">// Method 1: @Transactional (declarative)</span>
+    <span class="an">@Transactional</span>
+    <span class="kw">public void</span> <span class="fn">processAndPublish</span>(<span class="cl">OrderEvent</span> event) {
+        kafkaTemplate.<span class="fn">send</span>(<span class="st">"orders"</span>, event);
+        kafkaTemplate.<span class="fn">send</span>(<span class="st">"audit-log"</span>, event); <span class="cm">// atomic with above</span>
+    }
+
+    <span class="cm">// Method 2: executeInTransaction (programmatic)</span>
+    <span class="kw">public void</span> <span class="fn">publishAtomic</span>(<span class="cl">OrderEvent</span> event, <span class="cl">PaymentEvent</span> payment) {
+        kafkaTemplate.<span class="fn">executeInTransaction</span>(ops -&gt; {
+            ops.<span class="fn">send</span>(<span class="st">"orders"</span>, event);
+            ops.<span class="fn">send</span>(<span class="st">"payments"</span>, payment);
+            <span class="kw">return true</span>; <span class="cm">// commit; return false to rollback</span>
+        });
+    }
+}</code>
+      </pre>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div class="callout-body">
+          <p>Kafka transactions have a ~10-20% throughput overhead. Only use them when true atomicity is needed. For most use cases, idempotent producers + at-least-once delivery + idempotent consumers are sufficient.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ DELIVERY SEMANTICS -->
+    <section class="doc-section" id="delivery">
+      <div class="section-label">12 — Advanced</div>
+      <h1>Delivery Semantics</h1>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Semantic</th><th>Guarantee</th><th>Config</th><th>Risk</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>At-Most-Once</strong></td>
+              <td>Message sent, possibly lost</td>
+              <td><code>acks=0</code>, auto-commit before processing</td>
+              <td>Data loss</td>
+            </tr>
+            <tr>
+              <td><strong>At-Least-Once</strong></td>
+              <td>Message delivered ≥1 times</td>
+              <td><code>acks=all</code>, commit after processing</td>
+              <td>Duplicate processing</td>
+            </tr>
+            <tr>
+              <td><strong>Exactly-Once</strong></td>
+              <td>Message delivered exactly once</td>
+              <td><code>enable.idempotence=true</code> + transactions + <code>isolation=read_committed</code></td>
+              <td>Performance overhead</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="callout-icon">✅</div>
+        <div class="callout-body">
+          <p><strong>Practical advice:</strong> Most production systems use <strong>at-least-once</strong> delivery and make consumers <strong>idempotent</strong> (e.g., upsert by idempotency key, check-before-insert). This is simpler and performant. Use exactly-once only when duplicates are truly unacceptable (financial transactions).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ MONITORING -->
+    <section class="doc-section" id="monitoring">
+      <div class="section-label">13 — Observability</div>
+      <h1>Monitoring &amp; Tuning</h1>
+
+      <h2>Key Metrics to Watch</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>What it means</th><th>Alert when</th></tr></thead>
+          <tbody>
+            <tr><td><code>consumer-lag</code></td><td>How far behind the consumer is from the latest offset</td><td>Steadily growing</td></tr>
+            <tr><td><code>records-consumed-rate</code></td><td>Records processed per second</td><td>Drops suddenly</td></tr>
+            <tr><td><code>fetch-latency-avg</code></td><td>Time consumer waits for records from broker</td><td>&gt;500ms</td></tr>
+            <tr><td><code>record-send-rate</code></td><td>Producer send rate</td><td>Drops or spikes</td></tr>
+            <tr><td><code>request-latency-avg</code></td><td>Producer request round-trip time</td><td>&gt;200ms</td></tr>
+            <tr><td><code>UnderReplicatedPartitions</code></td><td>Partitions with fewer replicas than configured</td><td>&gt; 0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Spring Boot Actuator + Micrometer</h2>
+      <pre>
+        <div class="code-header">
+          <span class="code-lang">yaml · application.yml</span>
+          <button class="copy-btn" onclick="copyCode(this)">copy</button>
+        </div>
+        <code>management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+  metrics:
+    tags:
+      application: order-service</code>
+      </pre>
+      <p>Spring Kafka automatically registers metrics under <code>spring.kafka.*</code> namespace when Micrometer is on the classpath. Expose via Prometheus + Grafana for dashboards.</p>
+
+      <h2>Performance Tuning Checklist</h2>
+      <div class="tag-row">
+        <span class="tag blue">Producer</span>
+      </div>
+      <div class="prop-list">
+        <div class="prop-item"><div class="prop-key">batch.size + linger.ms</div><div class="prop-val">Increase both to batch more records, improving throughput at cost of slight latency.</div></div>
+        <div class="prop-item"><div class="prop-key">compression.type=snappy</div><div class="prop-val">Good balance of speed and compression ratio for most workloads.</div></div>
+        <div class="prop-item"><div class="prop-key">buffer.memory</div><div class="prop-val">Increase if producers are blocking frequently (default 32MB).</div></div>
+      </div>
+      <div class="tag-row" style="margin-top:12px">
+        <span class="tag orange">Consumer</span>
+      </div>
+      <div class="prop-list">
+        <div class="prop-item"><div class="prop-key">fetch.min.bytes</div><div class="prop-val">Broker waits until this many bytes available before responding. Reduces fetch calls.</div></div>
+        <div class="prop-item"><div class="prop-key">fetch.max.wait.ms</div><div class="prop-val">Max time broker waits to accumulate fetch.min.bytes (default 500ms).</div></div>
+        <div class="prop-item"><div class="prop-key">max.poll.records</div><div class="prop-val">Limit records per poll. Reduce if processing per record is expensive (default 500).</div></div>
+        <div class="prop-item"><div class="prop-key">concurrency</div><div class="prop-val">Match to partition count. More threads = more parallel consumption.</div></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ INTERVIEW Q&A -->
+    <section class="doc-section" id="interview-qa">
+      <div class="section-label">14 — Interview Prep</div>
+      <h1>Interview Q&amp;A</h1>
+      <p style="margin-bottom:24px">Click any question to reveal the answer. These are the most commonly asked Kafka + Spring Boot interview questions.</p>
+
+      <div class="qa-list">
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q01</span>
+            <span class="qa-q-text">What is Kafka and why would you use it over a traditional message queue like RabbitMQ?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>Apache Kafka is a distributed event streaming platform, not just a message broker. Key differences from RabbitMQ: <strong>Kafka retains messages on disk</strong> for a configurable duration (days/weeks), enabling message replay — RabbitMQ deletes messages after consumption. Kafka achieves <strong>much higher throughput</strong> (millions of msg/sec) via sequential disk I/O and batching. Kafka uses a <strong>pull model</strong> (consumers poll), giving them control over consumption rate. RabbitMQ uses push. Kafka is ideal for event sourcing, log aggregation, change data capture, and real-time analytics. RabbitMQ is better for task queues with complex routing logic.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q02</span>
+            <span class="qa-q-text">Explain the difference between at-most-once, at-least-once, and exactly-once delivery.</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p><strong>At-most-once:</strong> Messages may be lost but never duplicated. Producer uses <code>acks=0</code> or consumer commits offset before processing. Acceptable for metrics where occasional loss is fine.</p>
+            <p><strong>At-least-once:</strong> Messages are never lost but may be duplicated. Use <code>acks=all</code> + commit after processing. Most common in production. Consumers must be idempotent.</p>
+            <p><strong>Exactly-once:</strong> Each message processed exactly once. Requires idempotent producer (<code>enable.idempotence=true</code>), Kafka transactions, and consumer with <code>isolation.level=read_committed</code>. Has overhead (~10-20% throughput loss). Practical approach: at-least-once + idempotent consumers.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q03</span>
+            <span class="qa-q-text">How does Kafka guarantee message ordering?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>Kafka guarantees ordering <strong>only within a partition</strong>. Across partitions, there is no ordering guarantee. To ensure ordered processing of related events (e.g., all events for a given order or user), always produce with a <strong>consistent key</strong> — Kafka will hash the key and route all messages with that key to the same partition. Within a consumer group, one consumer owns each partition, so processing is sequential per partition. Be careful: adding partitions after the fact can break key-based routing since <code>hash(key) % newPartitionCount</code> may differ.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q04</span>
+            <span class="qa-q-text">What is a consumer group and what happens when a consumer joins or leaves?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>A consumer group is a set of consumers that jointly consume a topic. Each partition is assigned to exactly one consumer in the group. When a new consumer joins or an existing one leaves (or crashes), Kafka triggers a <strong>rebalance</strong>: it pauses all consumers in the group, redistributes partitions, then resumes. During rebalance, consumption is halted. To minimize impact: use <code>StickyAssignor</code> partition strategy (minimizes partition movement), tune <code>session.timeout.ms</code> and <code>heartbeat.interval.ms</code> appropriately, and ensure processing completes within <code>max.poll.interval.ms</code>.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q05</span>
+            <span class="qa-q-text">What is the difference between enable-auto-commit=true vs false?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>With <code>enable-auto-commit=true</code>, Kafka periodically commits offsets in the background (every <code>auto.commit.interval.ms</code>, default 5s), regardless of whether the application finished processing. This risks <strong>message loss</strong> — if the app crashes after commit but before processing, messages are gone. With <code>enable-auto-commit=false</code>, you control exactly when the offset is committed (using <code>Acknowledgment.acknowledge()</code> in Spring Kafka). This gives <strong>at-least-once semantics</strong> — if processing fails, the uncommitted offset means the message will be re-consumed on restart. Production recommendation: always use <code>false</code> with <code>MANUAL_IMMEDIATE</code> ack mode.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q06</span>
+            <span class="qa-q-text">What is a Dead Letter Topic (DLT) and how do you implement it?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>A Dead Letter Topic (DLT) is where messages land after exhausting all retry attempts. Instead of losing the message or blocking indefinitely, failed messages are published to <code>originalTopic.DLT</code> for later inspection, alerting, or manual reprocessing. In Spring Kafka, use <code>DeadLetterPublishingRecoverer</code> with <code>DefaultErrorHandler</code> for blocking retry + DLT, or use <code>@RetryableTopic</code> annotation for non-blocking retry (creates intermediate retry topics) with a <code>@DltHandler</code> method. Non-blocking is preferred in production since it doesn't stall the main topic's consumers.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q07</span>
+            <span class="qa-q-text">How do you scale Kafka consumers in a Spring Boot application?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>Two levels: <strong>Within one instance</strong> — set <code>concurrency</code> in <code>@KafkaListener</code> or <code>factory.setConcurrency(n)</code>. This creates n threads, each acting as a separate consumer in the group. Max useful concurrency = number of partitions. <strong>Across instances</strong> — deploy multiple instances of the Spring Boot app with the same <code>group-id</code>. Kafka will assign partitions across all consumer instances. Key rule: consumers in a group ≤ partitions. Extra consumers are idle. To scale beyond current consumers, first increase partition count (cannot be reduced once created), then add consumers.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q08</span>
+            <span class="qa-q-text">What is the ISR (In-Sync Replicas) and why does it matter?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>The ISR is the set of replicas that are fully caught up with the partition leader. A replica is removed from ISR if it falls behind by more than <code>replica.lag.time.max.ms</code>. When a producer sends with <code>acks=all</code>, the broker waits for <strong>all ISR members</strong> to acknowledge before responding. If the leader fails, a new leader is elected only from ISR members — this prevents data loss. The number of ISR replicas determines fault tolerance: with replication factor 3 and <code>min.insync.replicas=2</code>, you can afford 1 broker failure without losing durability guarantees.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q09</span>
+            <span class="qa-q-text">Explain KafkaTemplate send methods and the difference between sync and async.</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p><code>kafkaTemplate.send()</code> returns a <code>CompletableFuture&lt;SendResult&gt;</code>. By default, it's <strong>asynchronous</strong> — the method returns immediately without waiting for broker acknowledgement. For a callback, use <code>.whenComplete((result, ex) -&gt; {...})</code>. For <strong>synchronous</strong> sending (wait for ACK), call <code>.get()</code> on the future — this blocks the calling thread and gets the <code>SendResult</code> or throws an exception. Async is preferred for throughput; sync is useful when you need to know if send succeeded before proceeding (e.g., in a REST API response).</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q10</span>
+            <span class="qa-q-text">What is log compaction and when would you use it?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>Log compaction (<code>cleanup.policy=compact</code>) retains only the <strong>latest value for each key</strong>. Older records with the same key are removed. Sending a record with a null value (tombstone) deletes the key entirely. Use log compaction for topics that represent <strong>current state</strong>, not event history — e.g., user profiles, product catalog, latest order status. It's ideal for Kafka-as-a-database use case where consumers need to rebuild current state on restart without processing all historical events. Compare with <code>delete</code> policy (time-based retention), which is for event logs where history matters.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q11</span>
+            <span class="qa-q-text">How does @RetryableTopic differ from DefaultErrorHandler retry?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p><code>DefaultErrorHandler</code> performs <strong>blocking retry</strong>: the failed message is retried in place, holding up that partition until retries are exhausted. Other messages in the partition queue behind it. <code>@RetryableTopic</code> performs <strong>non-blocking retry</strong>: the failed message is immediately published to a retry topic (e.g., <code>orders-retry-0</code>) with a scheduled delay, and the original partition continues processing. After the delay, the retry consumer picks it up. This prevents a single bad message from stalling an entire partition. Use <code>@RetryableTopic</code> for most production use cases. Use <code>DefaultErrorHandler</code> only when strict ordering must be maintained (can't skip ahead).</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q12</span>
+            <span class="qa-q-text">What is consumer lag and how do you troubleshoot high lag?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>Consumer lag = latest offset on broker − consumer's current offset. It measures how far behind consumers are. High lag means consumers can't keep up with producers. Troubleshooting steps: (1) Check if processing time per message is too slow — profile the listener method. (2) Increase <code>concurrency</code> to add more consumer threads. (3) Scale out — add more application instances. (4) Use batch listeners to amortize per-message overhead. (5) Check if downstream systems (DB, APIs) are bottlenecks. (6) Increase <code>max.poll.records</code> carefully — larger batches mean longer processing per poll. (7) Consider adding more partitions to allow more parallelism.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q13</span>
+            <span class="qa-q-text">How would you implement an idempotent consumer to prevent duplicate processing?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>Strategies to make consumers idempotent: (1) <strong>Database upsert:</strong> Use <code>INSERT ... ON CONFLICT DO UPDATE</code> with the message's unique ID as the key. (2) <strong>Deduplication table:</strong> Store processed message IDs in a table. Before processing, check if ID exists; skip if it does. (3) <strong>Idempotent DB operation:</strong> Design operations to be naturally idempotent (e.g., <code>UPDATE orders SET status='PAID' WHERE id=?</code> — safe to call multiple times). (4) <strong>Redis-based dedup:</strong> Store message ID in Redis with TTL equal to max expected retry window. Check before processing. Always include a unique message ID (UUID) in the payload when producing, so consumers can use it for deduplication.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q14</span>
+            <span class="qa-q-text">What is the role of the __consumer_offsets topic?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p><code>__consumer_offsets</code> is an internal Kafka topic that stores committed offsets for all consumer groups. When a consumer commits an offset, it writes a record to this topic: key = (group-id, topic, partition), value = committed offset. On consumer startup or rebalance, the coordinator reads from this topic to determine where each consumer should resume. It's replicated (default 50 partitions) for durability. You should never write to it directly. Prior to Kafka 0.9, offsets were stored in ZooKeeper — moving them to Kafka itself was a significant reliability improvement.</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <div class="qa-question" onclick="toggleQA(this)">
+            <span class="qa-q-num">Q15</span>
+            <span class="qa-q-text">How would you test Kafka listeners in a Spring Boot application?</span>
+            <span class="qa-chevron">▼</span>
+          </div>
+          <div class="qa-answer">
+            <p>Use <code>@EmbeddedKafka</code> for integration tests — it spins up an in-memory Kafka broker:</p>
+            <p><code>@SpringBootTest @EmbeddedKafka(partitions = 1, topics = {"orders"})</code></p>
+            <p>Inject <code>KafkaTemplate</code> to produce test messages and use <code>CountDownLatch</code> or <code>Awaitility</code> to wait for async consumer to process. For unit tests of the consumer logic, extract business logic into a separate service and test that service independently (mock its dependencies). For Spring Kafka's internal wiring (error handlers, retry), integration tests with <code>@EmbeddedKafka</code> are the most reliable approach.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ── COPY CODE ──────────────────────────────────────────
+function copyCode(btn) {
+  const code = btn.closest('pre').querySelector('code');
+  navigator.clipboard.writeText(code.innerText).then(() => {
+    btn.textContent = 'copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'copy';
+      btn.classList.remove('copied');
+    }, 1800);
+  });
+}
+
+// ── Q&A ACCORDION ─────────────────────────────────────
+function toggleQA(el) {
+  const item = el.parentElement;
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.qa-item.open').forEach(i => i.classList.remove('open'));
+  if (!isOpen) item.classList.add('open');
+}
+
+// ── SIDEBAR TOGGLE ────────────────────────────────────
+const hamburger = document.getElementById('hamburger');
+const sidebar   = document.getElementById('sidebar');
+const overlay   = document.getElementById('overlay');
+
+hamburger.addEventListener('click', () => {
+  const open = sidebar.classList.toggle('open');
+  hamburger.classList.toggle('open', open);
+  overlay.classList.toggle('active', open);
+});
+
+overlay.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  hamburger.classList.remove('open');
+  overlay.classList.remove('active');
+});
+
+// Close sidebar on nav link click (mobile)
+document.querySelectorAll('.nav-link').forEach(link => {
+  link.addEventListener('click', () => {
+    if (window.innerWidth <= 768) {
+      sidebar.classList.remove('open');
+      hamburger.classList.remove('open');
+      overlay.classList.remove('active');
+    }
+  });
+});
+
+// ── SCROLL PROGRESS ───────────────────────────────────
+const bar = document.getElementById('toc-bar');
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const total    = document.documentElement.scrollHeight - window.innerHeight;
+  bar.style.width = (scrolled / total * 100) + '%';
+}, { passive: true });
+
+// ── ACTIVE NAV LINK ───────────────────────────────────
+const sections = document.querySelectorAll('.doc-section');
+const navLinks = document.querySelectorAll('.nav-link');
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const id = entry.target.getAttribute('id');
+      const active = document.querySelector(`.nav-link[href="#${id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, {
+  rootMargin: `-${54}px 0px -60% 0px`,
+  threshold: 0
+});
+
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
